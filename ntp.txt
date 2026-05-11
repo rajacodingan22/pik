@@ -1,0 +1,23 @@
+- name: configure ntp for client
+  hosts: blog:cloud
+  become: yes
+  tasks:
+    - name: install chrony
+      apt:
+        name: chrony
+        state: present
+    - name: configure chrony
+      copy:
+        dest: /etc/chrony/chrony.conf
+        content: |
+          server 10.10.1.1 iburst
+          driftfile /var/lib/chrony/chrony.conf
+          makestep 1.0 3
+          rtcsync
+          logdir /var/log/chrony
+   - name: restart chrony
+     service
+       name: chrony
+       state: restarted
+       enabled: yes
+          

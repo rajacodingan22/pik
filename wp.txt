@@ -1,0 +1,72 @@
+- name: configure apache2 dan wordpress
+  hosts: blog
+  become: yes
+  tasks:
+    - name: install pack
+      apt:
+        name: 
+          - apache2
+          - mariadb-server
+          - php
+          - php-mysql
+          - php-xml
+          - php-mbstring
+          - libapache2-mod-php
+          - wget
+          - tar
+          - python3-pymysql
+   - name: start apache2
+     service:
+       name: apache2
+       state: started
+   - name: start MariaDB
+     service:
+       name: MariaDB
+       state: started
+   - name: create wordpress db
+     community.mysql.mysql_db:
+       name: wordpress
+       state: present
+       login_unix_socker: /run/mysqld/mysqld.sock
+   - name: creatw wordpress user
+     community.mysql.mysql_user:
+       name: wrodpress
+       host: localhost
+       password: 1234
+       priv: 'wordpress.*:ALL'
+       state: present
+       login_unix_socket: /run/mysqld/mysqld.sock
+   - name: Download Wordpress
+     get_url:
+       url: https://wordpress.org/latest.tar.gz
+       dest: /opt/wordpress.tar.gz
+   - name: Extrack wordpress
+     unarchive:
+       src: /opt/wordpress.tar.gz
+       dest: /var/www/html/
+       remote_src: yes
+   - name: set permission
+     file:
+       path: /var/www/html/wordpress
+       owner: www-data
+       group: www-data
+       recurse: yes
+   - name enable rewrite
+     command: a2enmod rewrite
+   - name: configure apache wordpress
+     copy:
+       dest: /etc/apache2/sites-available/000-default.conf
+       content: |
+         <VirtualHost *:80>
+            ServerName blog.itnsa.lks
+            DocumentRoot /var/www/html/wordpress
+            <Directory /var/www/html/wordpress>
+            AllowOverride ALL
+            Require all granted
+            </Directory>  
+         </VirtualHost>
+   - name: restart apache2
+     service:
+       name: apache2
+       state: restarted
+       

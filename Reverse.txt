@@ -1,0 +1,37 @@
+<VirtualHost *:80>
+    ServerName blog.itnsa.lks
+    Redirect permanent / https://blog.itnsa.lks/
+</VirtualHost>
+
+<VirtualHost *:80>
+    ServerName cloud.itnsa.lks
+    Redirect permanent / https://cloud.itnsa.lks/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName blog.itnsa.lks
+
+    SSLEngine on
+    SSLCertificateFile /etc/ssl/certs/apache-selfsigned.crt
+    SSLCertificateKeyFile /etc/ssl/private/apache-selfsigned.key
+
+    ProxyPreserveHost On
+    ProxyPass / http://10.10.1.20/
+    ProxyPassReverse / http://10.10.1.20/
+
+    RequestHeader set X-Forwarded-Proto "https"
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName cloud.itnsa.lks
+
+    SSLEngine on
+    SSLCertificateFile /etc/ssl/certs/apache-selfsigned.crt
+    SSLCertificateKeyFile /etc/ssl/private/apache-selfsigned.key
+
+    ProxyPreserveHost On
+    ProxyPass / http://10.10.1.30/
+    ProxyPassReverse / http://10.10.1.30/
+
+    RequestHeader set X-Forwarded-Proto "https"
+</VirtualHost>

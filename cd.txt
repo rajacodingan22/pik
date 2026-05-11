@@ -1,0 +1,80 @@
+- name: configure apache2 and nextcloud
+  hosts: cloud
+  become: yes
+  tasks:
+    - name: install package
+      apt:
+        name:
+          - apache2
+          - mariadb-server
+          - php-intl
+          - php-zip
+          - libapache2-mod-php
+          - php-xml
+          - php-mbstring
+          - python3-pymysql
+          - wget
+          - unzip
+          - php-gd
+          - php-curl
+          - php-bcmath
+          - php
+          - php-gmp
+          - php-mysql
+   - name: start apache
+     service:
+       name: apache2
+       state: started
+   - name: start MariaDB
+     service: 
+       name: MariaDB
+       state: started
+   - name: create nextcloud db
+     community.mysql.mysql_db:
+       name: nextcloud
+       state: present
+       login_unix_socket: /run/mysqld/mysqld.sock
+   - name: create nextcloud user
+     community.mysql.mysql_user:
+       name: nextcloud
+       host: localhost
+       priv: 'nextcloud.*:ALL'
+       password: 1234
+       login_unix_socket: /run/mysql/mysql.Sock
+   - name: Download Nextcloud
+     get_url:
+       url: https://download.nextcloud.com/server/releases/latest.zip
+       dest: /opt/nextcloud.zip
+   - name: extrack nexcloud
+     unarchive: 
+       src: /opt/nexcloud.zip
+       dest: /var/www/html/
+   - name: configure apache nextcloud
+     copy: 
+       dest: /etc/apache2/sites-available/000-default.conf
+       content: |
+         <VirtualHost *:80>
+            ServerName cloud.itnsa.lks
+            DocumentRoot /var/www/html/nextcloud
+            <Directory /var/www/html/nextcloud>
+            AllowOverride ALL
+            Require all granted
+            </Directory>
+         <VirtualHost>
+   - name: enable rewrite, headers,env,dir,mime
+     command:
+       - a2enmod rewrite
+       - a2enmod headers
+       - a2enmod env
+       - a2enmod dir
+       - a2enmod mime
+   - name: set permission
+     file:
+       path: /var/www/html/nexcloud
+       owner: www-data
+       group: www-data
+       recurse: yes
+   - name: restart apache
+     service: 
+       name: apache2
+       state: restarted
